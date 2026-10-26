@@ -2,7 +2,8 @@
 set -e
 cd "$(dirname "$0")"
 APP=Pith.app
-rm -rf $APP && mkdir -p $APP/Contents/MacOS
+rm -rf $APP && mkdir -p $APP/Contents/MacOS $APP/Contents/Resources
+cp Pith.icns $APP/Contents/Resources/
 swiftc -O -swift-version 5 Pith.swift -o $APP/Contents/MacOS/Pith
 cat > $APP/Contents/Info.plist <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -11,6 +12,7 @@ cat > $APP/Contents/Info.plist <<EOF
   <key>CFBundleExecutable</key><string>Pith</string>
   <key>CFBundleIdentifier</key><string>local.pith</string>
   <key>CFBundleName</key><string>Pith</string>
+  <key>CFBundleIconFile</key><string>Pith</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSUIElement</key><true/>
   <key>LSMinimumSystemVersion</key><string>26.0</string>
