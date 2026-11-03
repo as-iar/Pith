@@ -823,7 +823,7 @@ final class App: NSObject, NSApplicationDelegate {
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     let view = WheelView(frame: NSRect(x: 0, y: 0, width: 400, height: 400))
     let dragPB = NSPasteboard(name: .drag)
-    var baseline = 0, hiding = false, cmdTab = false, lastFlags: NSEvent.ModifierFlags = []
+    var baseline = 0, hiding = false, lastFlags: NSEvent.ModifierFlags = []
     var status: NSStatusItem!
 
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -878,16 +878,7 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     func tick() {
-        let flags = NSEvent.modifierFlags
-        var tapped = flags.subtracting(lastFlags)
-        // ⌘ fires on release, and not at all if Tab was down meanwhile, so ⌘Tab mid-drag doesn't pop the wheel.
-        // Tab polled at 30 Hz; a sub-33 ms Tab tap can slip through, use an event tap if that happens.
-        if flags.contains(.command), CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(kVK_Tab)) { cmdTab = true }
-        tapped.remove(.command)
-        if lastFlags.contains(.command), !flags.contains(.command) {
-            if !cmdTab { tapped.insert(.command) }
-            cmdTab = false
-        }
+        let flags = NSEvent.modifierFlags, tapped = flags.subtracting(lastFlags)
         lastFlags = flags
         guard NSEvent.pressedMouseButtons & 1 != 0 else {
             baseline = dragPB.changeCount
