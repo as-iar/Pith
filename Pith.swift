@@ -1,4 +1,4 @@
-// Pith: drag a file, tap Shift (convert), Command (tools) or Control (actions), drop on a wedge.
+// Pith: drag a file, hold Shift (convert), Command (tools) or Control (actions), drop on a wedge.
 // Everything runs locally, and only when asked: nothing is watched or optimised automatically.
 import AppKit
 import Carbon.HIToolbox
@@ -842,7 +842,7 @@ final class App: NSObject, NSApplicationDelegate {
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         status.button?.title = "◐"
         let menu = NSMenu()
-        for hint in ["Drag a file, then tap:", "⇧  Convert", "⌘  Tools", "⌃  Actions"] { menu.addItem(withTitle: hint, action: nil, keyEquivalent: "") }
+        for hint in ["Drag a file, then hold:", "⇧  Convert", "⌘  Tools", "⌃  Actions"] { menu.addItem(withTitle: hint, action: nil, keyEquivalent: "") }
         menu.addItem(.separator())
         let clip = menu.addItem(withTitle: "Optimize Clipboard", action: #selector(clipboard), keyEquivalent: "c")
         clip.keyEquivalentModifierMask = [.control, .shift]
@@ -878,7 +878,7 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     func tick() {
-        let flags = NSEvent.modifierFlags, tapped = flags.subtracting(lastFlags)
+        let flags = NSEvent.modifierFlags.intersection([.shift, .command, .control]), tapped = flags.subtracting(lastFlags)
         lastFlags = flags
         guard NSEvent.pressedMouseButtons & 1 != 0 else {
             baseline = dragPB.changeCount
@@ -889,6 +889,9 @@ final class App: NSObject, NSApplicationDelegate {
                 }
             }
             return
+        }
+        if flags.isEmpty, wheel.isVisible, !hiding {  // hold to show: letting go of the key hides the wheel mid-drag
+            wheel.orderOut(nil); view.selected = nil; return
         }
         let mode: Mode? = tapped.contains(.shift) ? .convert : tapped.contains(.command) ? .tools : tapped.contains(.control) ? .actions : nil
         guard let mode, dragPB.changeCount != baseline else { return }
