@@ -12,7 +12,7 @@ sips -s format pdf pic.png --out doc.pdf >/dev/null
 ffmpeg -loglevel error -f lavfi -i testsrc2=s=1600x900 -frames:v 1 -q:v 1 photo.jpg
 ffmpeg -loglevel error -f lavfi -i testsrc=d=1:s=160x120:r=10 anim.gif
 fail() { echo "FAIL $*"; exit 1; }
-for t in "convert AVIF pic.png" "convert TXT pic.png" "convert MP3 tone.wav" "convert GIF clip.mov" \
+for t in "convert AVIF pic.png" "convert TXT pic.png" "convert MP3 tone.wav" "convert GIF clip.mov" "convert MP4 clip.mov" "convert MKV clip.mov" \
          "convert DOCX note.rtf" "convert TXT doc.pdf" "convert PNG doc.pdf" "convert DOCX doc.pdf" \
          "convert VTT subs.srt" "convert ZIP pic.png" "convert Extract pic.zip" \
          "convert WEBP pic.png" "convert JXL pic.png" "convert HEVC clip.mov" "convert AV1 clip.mov" \

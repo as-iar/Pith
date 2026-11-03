@@ -512,6 +512,32 @@ func formats(for kind: Kind) -> [String] {
     }
 }
 
+/// MKV/MP4/MOV into each other: repackage the streams as-is when the target can hold them (seconds, lossless),
+/// else re-encode on the media engine. Built in a temp file, so a half-written one never sits next to the source.
+func rewrap(_ src: URL, _ ext: String) -> Bool {
+    guard let p = brew("ffprobe") else { return false }
+    func codec(_ stream: String) -> String {
+        let d = output(p, ["-v", "error", "-select_streams", stream, "-show_entries", "stream=codec_name", "-of", "csv=p=0", src.path])
+        return String(decoding: d ?? Data(), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    let mkv = ext == "mkv", v = codec("v:0"), a = codec("a:0")
+    let base = ["-i", src.path, "-map", "0:v:0", "-map", "0:a?"]
+    let audio = mkv || ["", "aac", "ac3", "eac3", "mp3", "alac"].contains(a) ? ["-c:a", "copy"] : ["-c:a", "aac", "-b:a", "192k"]
+    let copy = base + ["-c:v", "copy"] + audio + (!mkv && v == "hevc" ? ["-tag:v", "hvc1"] : [])  // hvc1: QuickTime opens HEVC
+    let tail = mkv ? [] : ["-movflags", "+faststart"]
+    let attempts = [
+        copy + ["-map", "0:s?", "-c:s", mkv ? "copy" : "mov_text"],
+        copy,  // picture subtitles (PGS/VobSub) don't fit MP4/MOV
+        base + ["-c:v", "h264_videotoolbox", "-q:v", "65", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k"],
+    ]
+    for args in attempts {
+        let t = tmp(ext)
+        if ff(args + tail + [t.path]), let dst = place(t, as: out(src, ext)) { Toast.show("\(dst.lastPathComponent)\nConverted"); return true }
+        try? FileManager.default.removeItem(at: t)
+    }
+    return false
+}
+
 func convertFile(_ src: URL, to fmt: String) -> Bool {
     let ext = fmt == "JPG" ? "jpg" : fmt.lowercased()
     if fmt == "ZIP" { return run("/usr/bin/ditto", ["-c", "-k", "--keepParent", src.path, out(src, "zip").path]) }
@@ -529,6 +555,8 @@ func convertFile(_ src: URL, to fmt: String) -> Bool {
                                        : [input.path, out(src, "jxl").path])
     case .image:
         return sips(["-s", "format", fmt == "JPG" ? "jpeg" : ext, src.path, "--out", out(src, ext).path])
+    case .video where ["MP4", "MOV", "MKV"].contains(fmt):
+        return rewrap(src, ext)
     case .video where fmt == "HEVC":
         return ff(["-i", src.path, "-c:v", "hevc_videotoolbox", "-q:v", "55", "-tag:v", "hvc1", "-c:a", "aac", "-b:a", "128k",
                    out(src, "mp4", "hevc").path])
