@@ -2,6 +2,8 @@
 
 A Mac app for quick file jobs. Drag a file, hold a key, and drop it on a wheel of options.
 
+<img src="screenshots/wheels.gif" alt="Dragging a file over the Convert, Tools and Actions wheels" width="420">
+
 | Hold | Wheel | Examples |
 |---|---|---|
 | ⇧ Shift | **Convert** | Images, audio, video, PDFs, documents and subtitles to other formats; extract archives |
